@@ -1,6 +1,7 @@
 // Autocomplete for the prototype's search bar (a CodeMirror completion source).
 //
-// - After `field:` it only suggests values of that field, plus "as typed" and "any …".
+// - After `field:` it only suggests values of that field, plus "as typed" and "any …". Before a
+//   value is typed, a thesaurus field (profession:, status:, …) shows the top of its tree.
 // - For bare words it suggests records of several types at once, grouped by type, and the
 //   search fields whose name matches. Several words are allowed (`jan pietersz co`): a space
 //   keeps the suggestions open as long as there are matches.
@@ -12,7 +13,7 @@ import { encodeToken, hasWildcard, REGIONS } from './query.js';
 import { formatCount } from '../render.js';
 import { startCompletion, closeCompletion } from '../vendor/codemirror.js';
 import { conceptLabelsEn, englishLabel, loadEnglish } from './labels.js';
-import { broaderPaths, conceptHierarchy, conceptRecord, conceptSuggestions, countText, parseDefinition } from './concepts.js';
+import { broaderPaths, conceptHierarchy, conceptRecord, conceptSuggestions, conceptTree, countText, parseDefinition } from './concepts.js';
 
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 200;
@@ -210,6 +211,21 @@ async function fieldCompletions(context, match) {
       // Annotation types are a short list: show them straight away.
       const items = await suggestionsFor(def, '', signalFor(context)).catch(() => []);
       items.filter(keep).forEach((item) => options.push(tokenOption(def, item, { name: name === 'event' ? 'Event types' : 'Annotation types', rank: 2 })));
+    }
+    if (def.source === 'concept') {
+      // The top of this field's part of the thesaurus: one section per top concept, with its
+      // narrower concepts under it. Typing narrows it down to concepts at any depth.
+      const tree = await conceptTree(def);
+      if (context.aborted) return null;
+      tree.forEach((root, rootIndex) => {
+        const section = { name: root.label, rank: 2 + rootIndex };
+        const option = (entry, label, boost) => ({
+          label, detail: countText(entry.counts), section, type: def.key, boost,
+          apply: encodeToken(def.key, entry.id, entry.label), info: conceptInfo(entry.id),
+        });
+        options.push(option(root, `All of “${root.label}”`, 99));
+        root.children.forEach((child, index) => options.push(option(child, ` ↓ ${child.label}`, 98 - index)));
+      });
     }
     return options.length ? { from, options, filter: false } : null;
   }

@@ -79,6 +79,7 @@ function submit() {
   state.q = editor.getText().trim();
   state.page = 1;
   editor.closeCompletion();
+  togglePlusMenu(false);
   runSearch();
 }
 
@@ -286,8 +287,8 @@ plusMenu.addEventListener('click', (event) => {
   const button = event.target.closest('[data-insert]');
   if (button) {
     if (button.dataset.scope) selectScope(button.dataset.scope);
+    // The menu stays open while the query is being put together; + or Escape closes it.
     editor.insert(button.dataset.insert, { cursor: Number(button.dataset.cursor), complete: button.dataset.complete === 'true', raw: button.dataset.raw === 'true' });
-    togglePlusMenu(false);
     return;
   }
 });
@@ -331,13 +332,15 @@ popover.addEventListener('click', (event) => {
 
 document.addEventListener('mousedown', (event) => {
   if (!popover.hidden && !popover.contains(event.target) && !event.target.closest('.q-pill')) popover.hidden = true;
-  if (!plusMenu.hidden && !plusMenu.contains(event.target) && event.target !== plusButton) togglePlusMenu(false);
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
+  if (event.key !== 'Escape') return;
+  // Escape that closed the suggestions or the pill options doesn't also close the + menu.
+  if (event.defaultPrevented || !popover.hidden) {
     popover.hidden = true;
-    togglePlusMenu(false);
+    return;
   }
+  togglePlusMenu(false);
 });
 
 // --- URL ----------------------------------------------------------------------------------

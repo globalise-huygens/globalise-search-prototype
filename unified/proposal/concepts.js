@@ -195,6 +195,53 @@ export async function conceptHierarchy(def, id, signal) {
   };
 }
 
+// --- The top of the tree ------------------------------------------------------------------
+
+const MAX_TOP = 8;
+const MAX_TOP_CHILDREN = 6;
+const topCache = new Map(); // field -> Promise<[{ id, label, counts, children: [{ id, label, counts }] }]>
+
+// The top of a field's part of the thesaurus, for the suggestions straight after `profession:`
+// and the like: the most used top concepts, each with its most used narrower concepts. Read from
+// the same hierarchy fields as the facets, so only concepts in use are listed. Loaded once per
+// field per session.
+export function conceptTree(def) {
+  if (!topCache.has(def.key)) {
+    const promise = loadTree(def).catch(() => {
+      topCache.delete(def.key);
+      return [];
+    });
+    topCache.set(def.key, promise);
+  }
+  return topCache.get(def.key);
+}
+
+async function loadTree(def) {
+  const trees = TREES[def.key] || [];
+  if (!trees.length) return [];
+  // The first two levels of every path; ids with a '/' are stray URIs, not concepts.
+  const responses = await esMsearch(trees.map(([index, field]) => ({
+    index,
+    body: { size: 0, aggs: { top: { terms: { field, size: 500, include: '[^|/]+(\\|[^|/]+)?' } } } },
+  })));
+  // Documents and persons count on different scales; the larger of the two orders well enough.
+  const weight = new Map();
+  responses.forEach((response) => (response?.aggregations?.top?.buckets || []).forEach(({ key, doc_count: count }) => {
+    weight.set(key, Math.max(weight.get(key) || 0, count));
+  }));
+  const byWeight = (a, b) => weight.get(b) - weight.get(a);
+  const keys = [...weight.keys()];
+  const roots = keys.filter((key) => !key.includes('|')).sort(byWeight).slice(0, MAX_TOP);
+  const childrenOf = new Map(roots.map((root) => [root, keys.filter((key) => key.startsWith(`${root}|`)).sort(byWeight)
+    .slice(0, MAX_TOP_CHILDREN).map((key) => key.split('|')[1])]));
+  const ids = [...new Set([...roots, ...[...childrenOf.values()].flat()])];
+  const [counts, labelOf] = await Promise.all([usageCounts(def, ids), conceptLabelsEn(ids), loadConcepts(ids)]);
+  const entry = (id) => ({ id, label: labelOf(id), counts: counts.get(id) });
+  const shown = (item) => item.label && total(item.counts) > 0;
+  return roots.map((root) => ({ ...entry(root), children: childrenOf.get(root).map(entry).filter(shown) }))
+    .filter(shown);
+}
+
 // --- Card details -------------------------------------------------------------------------
 
 const MATCH_SOURCES = [
