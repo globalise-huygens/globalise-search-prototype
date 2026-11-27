@@ -1,7 +1,7 @@
 // Turns index records into HTML strings. Interactive elements only carry data-* attributes;
 // app.js handles every click through one delegated listener.
 
-import { ANNOTATION_GROUPS, ANNOTATION_TYPES, FIELD_BY_KEY, SCOPES } from './config.js';
+import { ANNOTATION_GROUPS, ANNOTATION_TYPES, FIELD_BY_KEY, SCOPES, shortId } from './config.js';
 import { archiveLevels, splitTitles, viewerUrl } from './api.js';
 
 export function escapeHtml(value) {
@@ -212,10 +212,12 @@ export function personCard(hit, terms, labelOf, personName) {
     </article>`;
 }
 
-// Object indices only hold id and title today. Anything added later appears here by itself.
-function extraFields(source) {
-  // `facets` repeats the hierarchy and dates in a form meant for aggregations.
-  const known = new Set(['id', 'identifier', 'type', 'title', 'facets']);
+// Fields that cards don't show yet appear here by themselves, so new index fields are visible.
+// `facets` repeats the hierarchy and dates in a form meant for aggregations; `kind` is the
+// indexer's internal class name.
+const KNOWN_FIELDS = ['id', 'identifier', 'type', 'title', 'facets', 'kind'];
+function extraFields(source, shown = []) {
+  const known = new Set([...KNOWN_FIELDS, ...shown]);
   const rows = Object.entries(source).filter(([key, value]) => !known.has(key) && value !== null && value !== '' && !(Array.isArray(value) && !value.length));
   if (!rows.length) return '';
   const cell = (value) => escapeHtml(typeof value === 'object' ? JSON.stringify(value) : value);
@@ -277,6 +279,90 @@ export function objectCard(hit, scope, terms, usage, labelOf) {
           ${links}
           <a href="${escapeHtml(source.id)}" target="_blank" rel="noopener noreferrer">Record</a>
           <span class="card-id">${escapeHtml(identifier || hit._id)}</span>
+        </footer>
+      </div>
+    </article>`;
+}
+
+// --- Place cards --------------------------------------------------------------------------
+
+// Fields a place card shows in its own way (or that are always empty so far).
+const PLACE_FIELDS = ['place', 'placeHierarchy', 'placeClassification', 'placeCountry', 'geoPoint', 'dateBegin', 'dateEnd', 'related'];
+
+const asList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+
+// The ids a place card needs names for: the place itself and the regions it is part of.
+export function placeIds(source) {
+  return [...new Set([source.id, ...asList(source.place), ...asList(source.placeHierarchy)].map(shortId).filter(Boolean))];
+}
+
+export const placeTypeIds = (source) => [...new Set(asList(source.placeClassification).map(shortId).filter(Boolean))];
+
+const EXTERNAL_PLACES = [
+  ['geonames.org', 'GeoNames'],
+  ['whgazetteer.org', 'World Historical Gazetteer'],
+  ['exploringslavetradeinasia.com', 'ESTA'],
+  ['wikidata.org', 'Wikidata'],
+];
+
+function coordinates(point) {
+  const lat = Number(point?.lat);
+  const lon = Number(point?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return '';
+  const text = `${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`;
+  const map = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=9/${lat}/${lon}`;
+  return `<div class="pill-row"><span class="pill-label">Location</span><a class="place-coords" href="${escapeHtml(map)}" target="_blank" rel="noopener noreferrer">${text}</a></div>`;
+}
+
+// placeOf: preferred place names (also for the regions); typeOf: thesaurus labels.
+export function placeCard(hit, terms, placeOf, typeOf) {
+  const source = hit._source;
+  const titles = splitTitles(source.title);
+  const name = placeOf(hit._id) || titles[0] || hit._id;
+  const others = titles.filter((title) => title !== name);
+  const chip = { fieldKey: 'place', value: name, id: hit._id, variants: titles };
+
+  const types = placeTypeIds(source).map((id) => ({ id, name: typeOf(id) })).filter((item) => item.name);
+  const typeRow = types.length
+    ? `<div class="pill-row"><span class="pill-label">Type</span>${types
+        .map((item) => `<button type="button" class="tag" data-field="place" ${chipAttr({ fieldKey: 'placetype', value: item.name, id: item.id }, 'places')} title="All places of this type">${escapeHtml(item.name)}</button>`)
+        .join('')}</div>`
+    : '';
+
+  // `place` and `placeHierarchy` both point to administrative regions; one place can lie in several.
+  const regions = placeIds(source).filter((id) => id !== hit._id).map((id) => ({ id, name: placeOf(id) || id }));
+  const regionRow = regions.length
+    ? `<div class="pill-row"><span class="pill-label">Part of</span>${regions
+        .map((item) => `<button type="button" class="crumb" ${chipAttr({ fieldKey: 'within', value: item.name, id: item.id }, 'places')} data-replace-query="true" title="All places in ${escapeHtml(item.name)}">${escapeHtml(item.name)}</button>`)
+        .join('<span class="crumb-sep">·</span>')}</div>`
+    : '';
+
+  const external = asList(source.identifier)
+    .filter((value) => /^https?:/.test(value))
+    .map((url) => ({ url, label: EXTERNAL_PLACES.find(([host]) => url.includes(host))?.[1] || url.replace(/^https?:\/\/(www\.)?([^/]+).*$/, '$2') }));
+  const externalRow = external.length
+    ? `<div class="pill-row"><span class="pill-label">Also in</span>${external
+        .map((item) => `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label)}</a>`)
+        .join('<span class="crumb-sep">·</span>')}</div>`
+    : '';
+
+  return `
+    <article class="card card-entity" data-scope="places">
+      <div class="card-body">
+        <header class="card-head">
+          <h2 class="card-title">${markTerms(name, terms)}</h2>
+          <span class="scope-tag" data-field="place">${escapeHtml(SCOPES.places.singular)}</span>
+        </header>
+        ${others.length ? `<p class="card-variants">Also: ${others.map((title) => markTerms(title, terms)).join(', ')}</p>` : ''}
+        ${typeRow}
+        ${regionRow}
+        ${coordinates(source.geoPoint)}
+        ${externalRow}
+        ${extraFields(source, PLACE_FIELDS)}
+        <footer class="card-actions">
+          <button type="button" class="link-button" ${chipAttr(chip, 'documents')} data-replace-query="true">Find in documents</button>
+          <a href="${escapeHtml(source.id)}" target="_blank" rel="noopener noreferrer">Record</a>
+          <span class="card-id">${escapeHtml(hit._id)}</span>
         </footer>
       </div>
     </article>`;
@@ -390,6 +476,16 @@ export function personFacets(aggs, labelOf, total) {
     facetList('Status', items(aggs.statuses, 'status', 10), 'status'),
     facetList('Identity', items(aggs.identities, 'identity', 10), 'identity'),
   ].join('');
+}
+
+// Place types are thesaurus concepts, stored by full URI.
+export function placeFacets(aggs, typeOf, total) {
+  const items = (aggs.placeTypes?.buckets || [])
+    .map((bucket) => ({ id: shortId(bucket.key), count: bucket.doc_count }))
+    .filter((item) => typeOf(item.id) && item.count < total)
+    .slice(0, 15)
+    .map((item) => ({ label: typeOf(item.id), count: item.count, chip: { fieldKey: 'placetype', value: typeOf(item.id), id: item.id } }));
+  return facetList('Place type', items, 'place');
 }
 
 export function legendHtml() {

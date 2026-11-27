@@ -47,7 +47,7 @@ function definitionHtml(definition) {
   ].filter(Boolean).join(' · ');
   return `
     <div class="concept-def">
-      <p>${escapeHtml(definition.text)}${definition.kind ? ` <span class="concept-def-note">GLOBALISE ${definition.kind}</span>` : ''}</p>
+      <p>${escapeHtml(definition.text)}${definition.kind ? ` <span class="concept-def-note">Globalise ${definition.kind}</span>` : ''}</p>
       ${cite ? `<p class="concept-cite">${cite}</p>` : ''}
     </div>`;
 }

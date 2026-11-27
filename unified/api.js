@@ -56,9 +56,43 @@ export async function conceptLabels(ids) {
   return (id) => labelCache.get(`thesaurus-objects:${id}`) || null;
 }
 
+// The place index lists every name of a place in `title`, sorted alphabetically, without saying
+// which one is preferred: Colombo's first title is "Calamba". The place's Linked Art record in
+// the object store has the preferred name as `_label`. It also names the administrative regions
+// (NEW_ADMIN_…) that places are part of, which aren't in the index. For the portal, the
+// preferred name should go into the index.
+const PLACE_STORE = 'https://objectstore.surf.nl/87435b768620494e8e911c83d1997f24:globalise-data/objects/place';
+const preferredPlace = new Map(); // id -> name | null
+const pendingPlace = new Map(); // id -> promise
+
+function fetchPreferredPlace(id) {
+  if (preferredPlace.has(id)) return Promise.resolve();
+  if (!pendingPlace.has(id)) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4000);
+    pendingPlace.set(id, fetch(`${PLACE_STORE}/${encodeURIComponent(id)}.json`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => preferredPlace.set(id, typeof data?._label === 'string' && data._label.trim() ? data._label.trim() : null))
+      .catch(() => preferredPlace.set(id, null))
+      .finally(() => {
+        window.clearTimeout(timer);
+        pendingPlace.delete(id);
+      }));
+  }
+  return pendingPlace.get(id);
+}
+
+async function loadPreferredPlaces(ids) {
+  const queue = [...new Set(ids.filter(Boolean))].filter((id) => !preferredPlace.has(id));
+  const workers = Array.from({ length: Math.min(8, queue.length) }, async () => {
+    while (queue.length) await fetchPreferredPlace(queue.shift());
+  });
+  await Promise.all(workers);
+}
+
 export async function placeLabels(ids) {
-  await fetchLabels('place-objects', ids);
-  return (id) => labelCache.get(`place-objects:${id}`) || null;
+  await Promise.all([fetchLabels('place-objects', ids), loadPreferredPlaces(ids)]);
+  return (id) => preferredPlace.get(id) || labelCache.get(`place-objects:${id}`) || null;
 }
 
 export async function personLabels(ids) {
@@ -189,8 +223,9 @@ async function conceptSuggestions(def, prefix, signal) {
     .slice(0, 10);
 }
 
-// Place records have one title each, often an old spelling: Amsterdam's is "Aemsteldam". So the
-// place list also asks the corpus which ids the typed spelling is actually tagged with.
+// A place's preferred name is often not what the documents say (Amsterdam is tagged as
+// "Aemsteldam"), so the place list also asks the corpus which ids the typed spelling is
+// actually tagged with, and shows that spelling.
 async function attestedPlaces(prefix, signal) {
   const pattern = `${prefix.toLowerCase().replace(/[*?\\]/g, '')}*`;
   const query = {
@@ -231,7 +266,7 @@ async function placeSuggestions(prefix, signal) {
     objectCandidates('places', prefix, signal, 12),
     attestedPlaces(prefix, signal).catch(() => []),
   ]);
-  const label = await placeLabels(attested.map((item) => item.id));
+  const label = await placeLabels([...attested, ...objects].map((item) => item.id));
   const merged = new Map();
   attested.forEach((item) => {
     const record = label(item.id);
@@ -239,7 +274,13 @@ async function placeSuggestions(prefix, signal) {
     merged.set(item.id, { value: item.value, id: item.id, note: differs ? `record: ${record}` : '' });
   });
   objects.forEach((item) => {
-    if (!merged.has(item.id)) merged.set(item.id, { value: item.value, id: item.id });
+    if (merged.has(item.id)) return;
+    const name = label(item.id) || item.value;
+    // Say which spelling matched when the preferred name doesn't show it.
+    const typed = prefix.trim().toLowerCase();
+    const matched = (item.variants || []).find((variant) => variant.toLowerCase().includes(typed));
+    const note = matched && !name.toLowerCase().includes(typed) ? `also ${matched}` : item.id;
+    merged.set(item.id, { value: name, id: item.id, note });
   });
   const items = [...merged.values()];
   const responses = await esMsearch(items.map((item) => ({ index: 'documents', body: countBody({ term: { [TEXT]: `placeId:${item.id}` } }) })), signal);
@@ -392,6 +433,7 @@ export function facetAggs(scope) {
       identities: { terms: { field: 'identities', size: 12 } },
     };
   }
+  if (scope === 'places') return { placeTypes: { terms: { field: 'placeClassification', size: 30 } } };
   return null;
 }
 

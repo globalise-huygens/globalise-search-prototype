@@ -40,7 +40,18 @@ export const FIELD_DEFS = [
   { key: 'year', label: 'Year', hint: 'e.g. 1685 or 1680-1690', aliases: ['date', 'jaar'], scopes: ['documents'] },
   // Only ever set by clicking a related person on a person card, so it isn't offered in the box.
   { key: 'record', label: 'Person record', hint: '', aliases: [], scopes: ['persons'], hidden: true },
+  // Set from the place-type facet and the tags on a place card.
+  { key: 'placetype', label: 'Place type', hint: '', aliases: [], scopes: ['places'], hidden: true },
+  // Set from "Part of" on a place card: the places in that (administrative) region.
+  { key: 'within', label: 'Part of', hint: '', aliases: [], scopes: ['places'], hidden: true },
 ];
+
+// The place index refers to places and thesaurus concepts by full URI; everywhere else (the
+// `_id` of each record, the annotations in the text) uses the short id after the last colon.
+// Place URIs and the place index's thesaurus URIs use this base. The thesaurus index's own ids
+// use a different host (data.globalise.huygens.knaw.nl), so join on the short id only.
+export const ID_BASE = 'https://id.globalise.nl/hdl:20.500.14722/';
+export const shortId = (uri) => String(uri || '').split(':').pop();
 
 export const FIELD_BY_KEY = new Map(FIELD_DEFS.map((def) => [def.key, def]));
 export const FIELD_ALIASES = new Map();

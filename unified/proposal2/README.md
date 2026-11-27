@@ -36,7 +36,7 @@ Combine and Words are as in version 1; the examples are left out.
 ## Query expansion
 
 As on dev.globalise.nl/search, typed words are expanded with spelling variants and synonyms from
-[kweepeer](https://kweepeer.globalise.nl) (the INT Historisch Lexicon and the GLOBALISE word
+[kweepeer](https://kweepeer.globalise.nl) (the INT Historisch Lexicon and the Globalise word
 embeddings). dev.globalise.nl uses `kweepeer.dev.huc.knaw.nl`; this prototype uses
 `kweepeer.globalise.nl`.
 

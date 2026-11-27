@@ -2,7 +2,7 @@
 // tree (AND / OR / NOT / words / field:value / proximity) and that tree is compiled separately
 // for each index, so one query can run across all of them. Pure functions, no DOM or network.
 
-import { ANNOTATION_TYPES, FIELD_ALIASES, FIELD_BY_KEY } from './config.js';
+import { ANNOTATION_TYPES, FIELD_ALIASES, FIELD_BY_KEY, ID_BASE } from './config.js';
 
 const TEXT = 'annotatedText';
 
@@ -361,7 +361,18 @@ const personClauses = {
   },
 };
 
+// Place types and regions are stored as full URIs; the pills carry the short id.
+const placeClauses = {
+  placetype: (chip) => (chip.id ? { term: { placeClassification: `${ID_BASE}thesaurus:${chip.id}` } } : { match_none: {} }),
+  within: (chip) => {
+    if (!chip.id) return { match_none: {} };
+    const uri = `${ID_BASE}place:${chip.id}`;
+    return { bool: { should: [{ term: { place: uri } }, { term: { 'placeHierarchy.tree': uri } }], minimum_should_match: 1 } };
+  },
+};
+
 function objectClause(chip, scope) {
+  if (scope === 'places' && placeClauses[chip.fieldKey]) return placeClauses[chip.fieldKey](chip);
   // The pill for this object's own kind narrows the list to that record.
   const own = { places: 'place', organisations: 'organisation', polities: 'polity', ships: 'ship', concepts: 'concept' }[scope];
   if (chip.fieldKey === 'title' || chip.fieldKey === own) {

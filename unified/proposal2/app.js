@@ -12,14 +12,14 @@
 // 5. Under the bar: a plain-language reading of the query and any problems with it.
 
 import '../proposal/setup.js';
-import { FIELD_BY_KEY, FRAGMENT_CAP, MAX_RESULT_WINDOW, PAGE_SIZE, SCOPES, SCOPE_KEYS, SORTS } from '../config.js';
+import { FIELD_BY_KEY, FRAGMENT_CAP, MAX_RESULT_WINDOW, PAGE_SIZE, SCOPES, SCOPE_KEYS, SORTS, shortId } from '../config.js';
 import {
   archiveNodeLabel, conceptUsage, countOf, esMsearch, esSearch, facetAggs, fetchArchiveChildren,
   inventoryManifest, personLabels, placeLabels, resolveChips, splitTitles, viewerUrl,
 } from '../api.js';
 import {
   annotatedToHtml, archiveTree, countHits, documentCard, documentFacets, escapeHtml, formatCount, legendHtml, objectCard,
-  personCard, personFacets, personIds,
+  personCard, personFacets, personIds, placeCard, placeFacets, placeIds, placeTypeIds,
 } from '../render.js';
 import { buildHighlightQuery, buildQuery, collectFieldNodes, diagnose, encodeToken, parse, plainTerms, positionalProblem, readBack, REGIONS } from '../proposal/query.js';
 import { createEditor } from '../proposal/editor.js';
@@ -644,6 +644,13 @@ async function cardsFor(scope, hits, tree) {
     const byId = new Map(usage.map((item) => [item.id, item]));
     return hits.map((hit) => conceptCard(hit, terms, byId.get(hit._id), labelOf, narrower.get(hit._id))).join('');
   }
+  if (scope === 'places') {
+    const [placeOf, typeOf] = await Promise.all([
+      placeLabels(hits.flatMap((hit) => placeIds(hit._source))),
+      conceptLabelsEn(hits.flatMap((hit) => placeTypeIds(hit._source))),
+    ]);
+    return hits.map((hit) => placeCard(hit, terms, placeOf, typeOf)).join('');
+  }
   return hits.map((hit) => objectCard(hit, scope, terms)).join('');
 }
 
@@ -702,6 +709,10 @@ async function buildFacets(scope, aggs, total) {
   if (scope === 'persons') {
     const ids = [...(aggs.occupations?.buckets || []), ...(aggs.statuses?.buckets || []), ...(aggs.identities?.buckets || [])].map((bucket) => bucket.key.split('|').pop());
     return personFacets(aggs, await conceptLabelsEn(ids), total);
+  }
+  if (scope === 'places') {
+    const ids = (aggs.placeTypes?.buckets || []).map((bucket) => shortId(bucket.key));
+    return placeFacets(aggs, await conceptLabelsEn(ids), total);
   }
   return '';
 }

@@ -38,6 +38,11 @@ python3 -m http.server 8000
 | | `relations` | Links between person cards |
 | Object indices | `title`, `identifier`, `id` | Search, pill suggestions, "Find in documents", record link |
 | `thesaurus-objects` | `title` | Labels for every id above, `concept:` pill, usage counts per concept |
+| `place-objects` | `title` | All names, sorted alphabetically; search and the "Also:" line on the card |
+| | `placeClassification` | Place-type facet and tags on the card (thesaurus URIs; named with the English prefLabel) |
+| | `place`, `placeHierarchy` | "Part of" on the card: the administrative regions (`NEW_ADMIN_…`), each a filter for the places in it |
+| | `geoPoint` | Coordinates on the card, linked to OpenStreetMap |
+| | `identifier` | Links to GeoNames, World Historical Gazetteer, ESTA on the card |
 
 Not used yet: `dateBucket` is empty in the documents index, and `start` / `end` are empty in
 the persons index. New fields on the object indices appear on the cards automatically.
@@ -56,8 +61,14 @@ the persons index. New fields on the object indices appear on the cards automati
 
 ## Good to know
 
-- **Place records have one title, often a period spelling.** Amsterdam's is "Aemsteldam",
-  so `place:` suggestions also ask the corpus which ids a typed spelling is tagged with.
+- **The place index doesn't say which name is preferred.** `title` lists every name
+  alphabetically (Colombo's first is "Calamba"). Place names everywhere are therefore the
+  `_label` of the place's Linked Art record in the object store (`placeLabels` in `api.js`),
+  falling back to the first title. The object store also names the `NEW_ADMIN_…` regions,
+  which aren't in the index. `place:` suggestions also ask the corpus which ids a typed
+  spelling is tagged with, and show that spelling.
+- **Place and thesaurus URIs use different hosts** (`id.globalise.nl` in the place index,
+  `data.globalise.huygens.knaw.nl` in the thesaurus index), so they are joined on the short id.
 - **Persons, ships, organisations and polities have no id in the text** (`personId` holds
   role concepts such as *koopman*). These pills match by name across every recorded spelling,
   so a ship called after a common word will also find that word.

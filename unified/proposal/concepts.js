@@ -256,12 +256,12 @@ const MATCH_SOURCES = [
 ];
 
 // A definition is its text, then a line like "Cited from:", "Paraphrased from:" or "Geciteerd uit:"
-// with Source and Reference lines. GLOBALISE's own definitions and its translations of quoted
+// with Source and Reference lines. Globalise's own definitions and its translations of quoted
 // definitions start with a marker.
 export function parseDefinition(raw) {
   let text = String(raw || '').trim();
   // Spelled in several ways: [GLOBALISE translation], [GLOBALISE vertaling], [Globalise Definitie], …
-  const marker = /^\[GLOBALISE[- ]?(\w+)\]\s*/i.exec(text);
+  const marker = /^\[Globalise[- ]?(\w+)\]\s*/i.exec(text);
   const kind = marker ? (/^(defini)/i.test(marker[1]) ? 'definition' : 'translation') : null;
   const translated = kind === 'translation';
   if (marker) text = text.slice(marker[0].length);
@@ -272,7 +272,7 @@ export function parseDefinition(raw) {
 }
 
 // Links to the same concept in other vocabularies. Zotero entries are sources, and other
-// GLOBALISE thesaurus ids are records merged into this one; neither is listed here.
+// Globalise thesaurus ids are records merged into this one; neither is listed here.
 export function externalMatches(identifiers) {
   const out = [];
   (Array.isArray(identifiers) ? identifiers : [identifiers]).filter(Boolean).forEach((url) => {
