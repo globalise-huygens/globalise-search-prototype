@@ -1,8 +1,8 @@
 # Query syntax prototype, + menu version 3 (`unified/proposal3/`)
 
 The same prototype as [`../proposal2/`](../proposal2/README.md), with a more compact **+** menu that
-still lists everything the search can do. Only `app.js` (the menu), `index.html`, `proposal3.css` and
-`guide.html` are its own; query expansion and the snippets on their scans come from `../proposal2/`,
+still lists everything the search can do. Only `app.js` (the menu, the page without a landing page), `index.html`, `proposal3.css` and
+`guide.html` are its own; query expansion and locating snippets on their scans come from `../proposal2/`,
 the rest from `../proposal/`.
 
 ```bash
@@ -10,6 +10,28 @@ cd /path/to/globalise-search
 python3 -m http.server 8000
 # open http://localhost:8000/unified/proposal3/
 ```
+
+## The page
+
+- **No landing page.** The page opens on the results, on the Documents tab. Without a search it
+  lists all documents, **shuffled with a seed that changes daily** (`DAILY_SEED`, a
+  `function_score` with `random_score` on `_seq_no`, about 15 ms). Without a query every document
+  scores the same, and Elasticsearch would return them in index order: the first page was ten
+  documents from inventory 1968. Oldest first would open on wrongly dated documents (two "1600"s
+  taken from amounts in the title). A daily seed is the same for everyone on a day, so paging,
+  the back button and shared links keep working. The sort menu calls it "Shuffled (no search
+  yet)"; once there is a query it is "Relevance" again. The facets on this page give an overview
+  of the whole collection.
+- **Two columns.** The facets have their own column from the top of the page; the banner, the bar,
+  the + menu and the results share the other. The + menu is part of that column, so it pushes the
+  results down and never covers the facets.
+- **No scan thumbnails** next to the snippets; the scan number (`Scan 371`) still links to the
+  viewer at that scan.
+- **Small screens (below 960px):** one column. The facets are a full-screen panel behind a
+  **Filters** button next to the sort, which shows how many filters are on (`Filters (2)`).
+  Picking a value searches straight away; **Show results** or Escape closes the panel. Below
+  640px undo and redo are hidden from the bar (the keyboard shortcuts still work) and the menu
+  rows stack.
 
 ## The menu: an index plus one detail line
 
@@ -59,4 +81,3 @@ Compared with version 2, these are gone:
   annotation of this kind" (in `../proposal/query.js`, so all versions accept it; `place:*` still
   works there). The field name is coloured as a field in the bar.
 
-The examples on the start page no longer use `*` fields or regions.

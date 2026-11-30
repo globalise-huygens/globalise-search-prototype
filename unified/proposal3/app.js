@@ -27,7 +27,7 @@ import { conceptLabelsEn } from '../proposal/labels.js';
 import { ANY_FIELDS, completionSource, configureSuggestions } from '../proposal/suggest.js';
 import { conceptCard, conceptCardIds, narrowerConcepts } from '../proposal/conceptcard.js';
 import { activeVariants, compactQuery, expandTree, fetchExpansions, lexicalTerms, msearchBatched, offKey, QueryTooLargeError } from '../proposal2/expansion.js';
-import { documentScans, fractions, hitQuery, locate, positionsBody, scanNumber, scanThumbnail, snippetText } from '../proposal2/scans.js';
+import { documentScans, fractions, hitQuery, locate, positionsBody, scanNumber, snippetText } from '../proposal2/scans.js';
 
 const $ = (selector) => document.querySelector(selector);
 const tabsEl = $('#scope-tabs');
@@ -401,7 +401,6 @@ function writeUrl({ replace = false } = {}) {
 
 // --- Search -------------------------------------------------------------------------------
 
-const hasSearch = () => Boolean(state.q || state.year || Object.values(state.filters).some((chips) => chips.length));
 
 const yearChips = (scope) => (state.year && FIELD_BY_KEY.get('year').scopes.includes(scope) ? [{ fieldKey: 'year', value: state.year }] : []);
 const filtersFor = (scope) => [...yearChips(scope), ...state.filters[scope]];
@@ -441,8 +440,16 @@ function documentHighlight(highlightQuery, fragments = FRAGMENT_CAP, noMatch = 2
   };
 }
 
+// Without words or fields in the bar, "relevance" means nothing: every document scores the same
+// and Elasticsearch returns them in index order (ten documents from one inventory). So the list is
+// shuffled instead, with a seed that changes once a day: the same for everyone that day, so paging
+// and shared links keep working. (Oldest first would open on documents with wrong dates.)
+const shuffled = (sort) => !state.q && sort === 'relevance';
+const DAILY_SEED = Number(new Date().toISOString().slice(0, 10).replace(/-/g, ''));
+
 function searchBody(scope, query, highlightQuery, { size, from = 0, sort = 'relevance' }) {
   const body = { size, from, track_total_hits: true, query };
+  if (shuffled(sort)) body.query = { function_score: { query, random_score: { seed: DAILY_SEED, field: '_seq_no' }, boost_mode: 'replace' } };
   if (scope === 'documents') {
     body._source = DOCUMENT_SOURCE;
     body.highlight = documentHighlight(highlightQuery);
@@ -456,15 +463,13 @@ function searchBody(scope, query, highlightQuery, { size, from = 0, sort = 'rele
 }
 
 async function runSearch({ replace = false } = {}) {
-  document.body.dataset.mode = hasSearch() ? 'results' : 'home';
+  // No landing page: without a search the page lists everything on the tab (see shuffled()).
   renderFilterRow();
+  updateFiltersToggle();
   renderFeedback(editor.getText());
   writeUrl({ replace });
   const token = ++runToken;
-  if (!hasSearch()) {
-    expansionEl.hidden = true;
-    return;
-  }
+  if (!state.q) expansionEl.hidden = true;
   statusEl.textContent = 'Searching…';
   statusEl.classList.remove('is-error');
   sortWrap.hidden = true;
@@ -668,6 +673,7 @@ async function cardsFor(scope, hits, tree) {
 }
 
 async function renderOutcome(byScope, queries, tree, highlightQuery, token) {
+  $('#facets-col').classList.add('is-ready');
   renderTabs(byScope, queries);
   const scope = state.scope;
   const response = byScope[scope];
@@ -769,7 +775,8 @@ function renderSort(scope) {
   const options = SORTS[scope];
   sortWrap.hidden = !options;
   if (!options) return;
-  sortSelect.innerHTML = options.map((option) => `<option value="${option.key}">${option.label}</option>`).join('');
+  const label = (option) => (shuffled(option.key) ? 'Shuffled (no search yet)' : option.label);
+  sortSelect.innerHTML = options.map((option) => `<option value="${option.key}">${label(option)}</option>`).join('');
   sortSelect.value = options.some((option) => option.key === state.sort) ? state.sort : 'relevance';
 }
 
@@ -797,9 +804,8 @@ function afterRender(token) {
 
 // --- Snippets on their scans (see scans.js) ------------------------------------------------
 //
-// Every snippet gets a thumbnail of the scan it is on and the scan's number; both, and the snippet
-// itself, open the viewer at that scan. There is no thumbnail for the document as a whole. A card
-// is worked out when it comes near the screen.
+// Every snippet gets the number of the scan it is on; it, and the snippet itself, open the viewer
+// at that scan. Version 3 has no scan thumbnails. A card is worked out when it comes near the screen.
 
 const POSITION_BATCH = 6; // fragments per position request (requests must stay small)
 const snippetFragments = new WeakMap(); // <p class="result-snippet"> -> raw highlight fragment
@@ -824,23 +830,14 @@ function prepareSnippets(hits) {
   });
 }
 
-// Wraps a snippet in a row with a thumbnail placeholder (filled in by showScan) and puts the
-// scan-number tag in front of the text.
+// Puts the scan-number tag (filled in by showScan) in front of the text.
 function attachSnippet(paragraph, fragment) {
   if (!fragment) return;
   snippetFragments.set(paragraph, fragment);
-  const row = document.createElement('div');
-  row.className = 'snippet-row';
-  const thumb = document.createElement('a');
-  thumb.className = 'snippet-thumb is-pending';
-  thumb.setAttribute('aria-hidden', 'true'); // the scan tag is the accessible link
-  thumb.tabIndex = -1;
   const label = document.createElement('a');
   label.className = 'scan-tag is-pending';
   label.textContent = 'Scan …';
-  paragraph.replaceWith(row);
   paragraph.prepend(label);
-  row.append(thumb, paragraph);
 }
 
 // Locates the snippets of a card that haven't been yet (or the given ones), in text order, so
@@ -872,37 +869,19 @@ async function locateSnippets(card, paragraphs) {
 
 function showScan(paragraph, doc, manifest, scans, found, highlight) {
   const label = paragraph.querySelector(':scope > .scan-tag');
-  const thumb = paragraph.parentElement?.querySelector(':scope > .snippet-thumb');
   paragraph.dataset.located = found ? 'yes' : 'no';
   const url = viewerUrl(doc, found?.scan, highlight);
   paragraph.dataset.viewer = url;
-  [label, thumb].forEach((link) => {
-    if (!link) return;
-    link.href = url;
-    link.classList.remove('is-pending');
-  });
+  if (!label) return;
+  label.href = url;
+  label.classList.remove('is-pending');
   if (!found) {
-    if (label) {
-      label.textContent = 'Scan ?';
-      label.title = 'This passage could not be found on a scan here. Opens the document in the viewer, which looks for it.';
-    }
-    if (thumb) thumb.title = label?.title || '';
+    label.textContent = 'Scan ?';
+    label.title = 'This passage could not be found on a scan here. Opens the document in the viewer, which looks for it.';
     return;
   }
-  const title = `${found.scan}: scan ${found.position + 1} of ${scans.length} in this document. Open it in the viewer.`;
-  if (label) {
-    label.textContent = `Scan ${scanNumber(found.scan)}`;
-    label.title = title;
-  }
-  const src = scanThumbnail(manifest, found.scan, 240);
-  if (!thumb || !src) return;
-  thumb.title = title;
-  const image = document.createElement('img');
-  image.src = src;
-  image.alt = '';
-  image.loading = 'lazy';
-  image.addEventListener('error', () => image.remove());
-  thumb.replaceChildren(image);
+  label.textContent = `Scan ${scanNumber(found.scan)}`;
+  label.title = `${found.scan}: scan ${found.position + 1} of ${scans.length} in this document. Open it in the viewer.`;
 }
 
 async function nameAnnotations(root) {
@@ -1139,14 +1118,6 @@ document.addEventListener('click', (event) => {
     toggleTree(tree);
     return;
   }
-  const example = target.closest('[data-example-query]');
-  if (example) {
-    editor.setText(example.dataset.exampleQuery);
-    state.filters = emptyFilters();
-    state.year = '';
-    state.scope = example.dataset.exampleScope || 'documents';
-    submit();
-  }
 });
 
 document.addEventListener('change', (event) => {
@@ -1166,32 +1137,33 @@ window.addEventListener('popstate', () => {
   runSearch({ replace: true });
 });
 
-// --- Examples -----------------------------------------------------------------------------
+// --- Filters on small screens -------------------------------------------------------------
+//
+// Below 960px the facet column is a full-screen panel, opened from the Filters button next to the
+// sort (it shows how many filters are on). Picking a facet value searches straight away; "Show
+// results" closes the panel.
 
-const EXAMPLES = [
-  { want: 'Hendrick Swaardecroon OR Batavia, as picked records (pills)', q: `${encodeToken('person', 'Person_26454', 'Hendrick Swaardecroon')} OR ${encodeToken('place', 'GLOB2_894', 'Batavia')}` },
-  { want: 'Payments near Batavia, 1680-1690', q: '(place:Batavia event:Payment)~5 year:1680-1690' },
-  { want: 'Any person containing “adriaan” (annotations and records)', q: 'person:adriaan' },
-  { want: '“batavia”, but not as a place (e.g. a ship called Batavia)', q: 'batavia NOT IN place' },
-  { want: 'Widows in documents from 1700-1720', q: 'status:weduwe year:1700-1720' },
-  { want: 'Slaves near Batavia', q: '(slav* place:Batavia)~5' },
-  { want: 'All military occupations (includes the narrower ones)', q: encodeToken('profession', 'e0c5801f-60f4-4a54-bd3b-9f40a8f78e3e', 'Military occupations'), scope: 'persons' },
-  { want: 'A legal term from the South Asia Glossary (not tagged in the texts yet)', q: 'concept:binna', scope: 'concepts' },
-];
-
-function renderExamples() {
-  $('#examples').innerHTML = EXAMPLES.map((example) => {
-    const shown = example.q.replace(/@\{([^|}]+)\|[^|}]+\|([^}]+)\}/g, (m, field, label) => `[${decodeURIComponent(field)}: ${decodeURIComponent(label)}]`);
-    return `<button type="button" class="example" data-example-query="${escapeHtml(example.q)}"${example.scope ? ` data-example-scope="${example.scope}"` : ''}>
-      <span class="example-want">${escapeHtml(example.want)}</span>
-      <code class="example-query">${escapeHtml(shown)}</code>
-    </button>`;
-  }).join('');
+const filtersToggle = $('#filters-toggle');
+function setFiltersOpen(open) {
+  document.body.classList.toggle('facets-open', open);
+  filtersToggle.setAttribute('aria-expanded', String(open));
+  if (open) $('#facets-close').focus();
+}
+filtersToggle.addEventListener('click', () => setFiltersOpen(true));
+$('#facets-close').addEventListener('click', () => {
+  setFiltersOpen(false);
+  filtersToggle.focus();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.body.classList.contains('facets-open')) setFiltersOpen(false);
+});
+function updateFiltersToggle() {
+  const count = filtersFor(state.scope).length;
+  filtersToggle.textContent = count ? `Filters (${count})` : 'Filters';
 }
 
 // --- Start --------------------------------------------------------------------------------
 
-renderExamples();
 readUrl();
 editor.setText(state.q);
 runSearch({ replace: true });
