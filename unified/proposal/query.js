@@ -3,7 +3,8 @@
 //   search field (@knaw-huc/searchfield), so they can be combined like any other term;
 // - `field:*` means "any annotation of this kind";
 // - `x NOT IN field:…` (x, but not as part of such an annotation). There is no `IN`: `x IN person:*`
-//   would mean the same as `person:x`;
+//   would mean the same as `person:x`. A bare field name on the right means any annotation of that
+//   kind: `batavia NOT IN place` is `batavia NOT IN place:*` (proposal3 shows only that form);
 // - text regions `header:( … )`, `margin:( … )`, `text:( … )`. The index has no region fields
 //   yet, so these are parsed and explained but searched in the whole document.
 // - diagnose() and readBack() for feedback under the search bar.
@@ -300,12 +301,21 @@ export function parse(input) {
     return primary();
   }
 
+  // `NOT IN place`: a bare field name after NOT IN means any annotation of that kind (place:*).
+  function bareKind() {
+    const token = peek();
+    const fieldKey = token?.type === 'WORD' && FIELD_ALIASES.get(token.text.toLowerCase());
+    if (!fieldKey || !ANY_TYPES[fieldKey]) return null;
+    pos += 1;
+    return { t: 'field', chip: { fieldKey, value: '*' } };
+  }
+
   // `left NOT IN right`: binds tighter than AND, so `a NOT IN place:* b` is (a NOT IN place:*) AND b.
   function contained() {
     let left = not();
     while (left && peek()?.type === 'NOTIN') {
       pos += 1;
-      const right = primary();
+      const right = bareKind() || primary();
       if (!right) break;
       left = { t: 'in', negate: true, left, right };
     }
@@ -708,7 +718,7 @@ function nodeSpan(node) {
   return null;
 }
 
-// `batavia NOT IN place:*`: the left part where it does not overlap the right part. Only
+// `batavia NOT IN place` (or place:*): the left part where it does not overlap the right part. Only
 // documents have running text, so the other tabs can't answer this.
 function inClause(node, scope) {
   if (scope !== 'documents' || positionalProblem(node)) return undefined;
@@ -859,7 +869,7 @@ export function diagnose(input) {
   });
   visit(tokens);
   if (tokens.some((token) => token.type === 'WORD' && token.text === 'IN')) {
-    out.push({ level: 'note', text: '“IN” on its own is searched as a word. For a word inside an annotation, use the field: person:adriaan. For a word that is not part of one: batavia NOT IN place:*.' });
+    out.push({ level: 'note', text: '“IN” on its own is searched as a word. For a word inside an annotation, use the field: person:adriaan. For a word that is not part of one: batavia NOT IN place.' });
   }
   const problem = positionalProblem(parse(input || ''));
   if (problem) {

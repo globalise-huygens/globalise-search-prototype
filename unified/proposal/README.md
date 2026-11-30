@@ -26,7 +26,7 @@ python3 -m http.server 8000
 | Three kinds of pills | A specific record (picked), any of a kind (`ship:*`, `event:*`), text in a field (`person:adriaan`). Click a pill to switch between them |
 | Autocomplete with spaces | `jan pietersz co` keeps narrowing while there are matches. Results are grouped by type, with "Any …" options and the nested Person options from #123 |
 | Alternatives in proximity | `(slaa* OR slav* place:Batavia)~5`: terms joined by `OR` inside `( … )~N` are alternatives (`span_or`). `NOT` isn't allowed there, and the bar says so |
-| Not as part of | `batavia NOT IN place:*` (an Elasticsearch `span_not` query on `annotatedText`). There is no `IN`: `adriaan IN person:*` would mean the same as `person:adriaan` |
+| Not as part of | `batavia NOT IN place:*`, or with a bare field name `batavia NOT IN place` (an Elasticsearch `span_not` query on `annotatedText`). The bare form works for the fields that have an "any" (place, person, role, occupation, ship, organisation, polity, event). There is no `IN`: `adriaan IN person:*` would mean the same as `person:adriaan` |
 | Text regions | `header:( … )`, `margin:( … )`, `text:( … )` are parsed, highlighted and read back. **The index has no region fields yet**, so they are searched in the whole document, and the page says so |
 | `+` menu | Everything you can search with, inserted at the cursor. Organised by thing (document, person, place, ship, organisation, event, concept), each with its properties. The list of properties is data (`THINGS` in `app.js`), so new properties from the indexes can be added there |
 | Polities | Treated as organisations: one `organisation:` field and one Organisations tab over both indexes (`setup.js`) |

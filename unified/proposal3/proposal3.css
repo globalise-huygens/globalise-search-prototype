@@ -1,0 +1,49 @@
+/* The + menu, version 3: an index of chips with one detail line. Loaded after ../proposal2/proposal2.css. */
+
+.plus-menu { display: block; max-width: 900px; padding: 10px 14px 0; }
+
+.menu3-how { margin: 0 0 8px; font-size: 0.82rem; color: var(--text-2); line-height: 1.5; }
+.menu3-how strong { color: var(--text-1); font-weight: 500; }
+.menu3-how code { font-size: 0.78rem; }
+.menu3-guide { margin-left: 6px; color: var(--brand-turquoise); white-space: nowrap; }
+
+.menu3-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 10px;
+  padding: 3px 0;
+}
+.menu3-row + .menu3-row:not(.is-continued) { border-top: 1px solid var(--hairline); }
+.menu3-row.is-continued { padding-top: 0; }
+.menu3-label { font-size: 0.78rem; color: var(--text-3); }
+.menu3-items { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.plus-menu button.menu-item {
+  padding: 2px 7px;
+  font-size: 0.8rem;
+  border-left: 3px solid var(--chip-color, var(--hairline));
+}
+.menu3-items .menu-item:not([data-field]) { border-left-color: var(--hairline); }
+.plus-menu button.menu-item.is-shown { background: rgba(255, 255, 255, 0.14); border-color: var(--text-2); border-left-color: var(--chip-color, var(--text-2)); }
+
+/* The detail line: fixed height, so the menu doesn't jump as the pointer moves. */
+.menu3-detail {
+  margin: 6px -14px 0;
+  padding: 8px 14px;
+  min-height: 3.2em;
+  border-top: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.menu3-detail-key { color: var(--text-1); margin-right: 4px; }
+.menu3-try { white-space: nowrap; margin-left: 4px; color: var(--text-3); }
+.plus-menu button.menu3-example { padding: 0 6px; font-size: 0.78rem; border-color: var(--brand-turquoise); }
+.menu3-more { margin-left: 8px; color: var(--brand-turquoise); white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .menu3-row { grid-template-columns: minmax(0, 1fr); }
+  .menu3-row.is-continued .menu3-label { display: none; }
+}

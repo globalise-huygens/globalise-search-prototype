@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Globalise – How to search</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../styles.css" />
+    <link rel="stylesheet" href="../unified.css" />
+    <style>
+      .guide { max-width: 760px; margin: 0 auto; padding: 24px 20px 80px; line-height: 1.6; }
+      .guide h1 { font-size: 1.6rem; margin: 0 0 4px; }
+      .guide h2 { font-size: 1.15rem; margin: 36px 0 8px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+      .guide h3 { font-size: 0.95rem; margin: 18px 0 4px; display: flex; align-items: baseline; gap: 10px; }
+      .guide h3 code { border-left: 3px solid var(--chip-color, var(--hairline)); padding: 1px 6px; background: rgba(255, 255, 255, 0.05); }
+      .guide h3 span { color: var(--text-3); font-weight: 400; font-size: 0.82rem; }
+      .guide p { margin: 0 0 8px; color: var(--text-2); }
+      .guide .eg { font-size: 0.88rem; }
+      .guide .eg code { color: var(--text-1); }
+      .guide dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; color: var(--text-2); }
+      .guide dt { color: var(--text-1); }
+      .guide dd { margin: 0; }
+      .guide :target { scroll-margin-top: 16px; }
+      .guide h3:target { background: rgba(255, 255, 255, 0.06); }
+      .guide a { color: var(--brand-turquoise); }
+    </style>
+  </head>
+  <body>
+    <main class="guide">
+      <p><a href="./">← Back to search</a></p>
+      <h1>How to search</h1>
+      <p>Everything the search bar can do. The <strong>+</strong> menu next to the bar lists all of it; this page explains each item.</p>
+
+      <h2 id="how">Three ways to search</h2>
+      <dl>
+        <dt>Words</dt>
+        <dd>Type words to search the text as it is written: <code>peper</code>. The search also tries spelling variants (you can switch these off under the bar). The transcriptions are made by a computer and contain errors.</dd>
+        <dt>Mentions</dt>
+        <dd>Add a field to search what is tagged in the text: <code>place:batavia</code> finds the word only where it was recognised as a place, and any place whose name contains it.</dd>
+        <dt>Records</dt>
+        <dd>Pick a suggestion while typing a field to search one specific record (a person, place, ship …) in every spelling recorded for it. It becomes a coloured pill in the bar.</dd>
+      </dl>
+      <p>One query searches everything. The tabs above the results show the documents, or the records in the reference data (persons, places, ships, organisations, the thesaurus).</p>
+
+      <h2 id="documents">Documents</h2>
+      <p>These narrow down the documents themselves. The other tabs can’t use them.</p>
+      <h3 id="title" data-field="title"><code>title:</code></h3>
+      <p>Words in the title of the document.</p>
+      <p class="eg">Example: <code>title:missive</code></p>
+      <h3 id="inventory" data-field="inventory"><code>inventory:</code></h3>
+      <p>An inventory number of the archive. Use <code>*</code> for a range.</p>
+      <p class="eg">Examples: <code>inventory:1053</code>, <code>inventory:11*</code> (1100–1199)</p>
+      <h3 id="documenttype" data-field="documenttype"><code>documenttype:</code></h3>
+      <p>A type of document, such as a letter or a resolution, including its narrower types. Type to see the options. Few documents have a type in the index yet.</p>
+      <h3 id="year" data-field="year"><code>year:</code></h3>
+      <p>A year or a range of years.</p>
+      <p class="eg">Examples: <code>year:1685</code>, <code>year:1680-1690</code></p>
+      <h3 id="archive" data-field="archive"><code>archive:</code></h3>
+      <p>A series or section of the archive. Type to see the options.</p>
+      <h3 id="settlement" data-field="settlement"><code>settlement:</code></h3>
+      <p>The settlement the document belongs to, such as Batavia or Goede Hoop. This is where the document was filed, not every place it mentions: for that, use <code>place:</code>.</p>
+
+      <h2 id="mentions">Mentions</h2>
+      <p>Persons, places and other things that were recognised and tagged in the text. Pick a suggestion for one specific record; type without picking to find every mention whose name contains the text. Tagging is automatic, so it misses some mentions and gets some wrong.</p>
+      <h3 id="person" data-field="person"><code>person:</code> <span>persons</span></h3>
+      <p>A person mentioned in the text. Picked from the suggestions, it finds that person in every recorded spelling. Typed without picking, <code>person:adriaan</code> finds every person whose name contains “adriaan”. The Persons tab shows the records.</p>
+      <h3 id="role" data-field="role"><code>role:</code> <span>persons</span></h3>
+      <p>The role a person has at that spot in the text, such as koopman. Documents only.</p>
+      <p class="eg">Example: <code>role:koopman</code></p>
+      <h3 id="occupation" data-field="profession"><code>occupation:</code> <span>persons</span></h3>
+      <p>An occupation, or a whole group of them: the narrower occupations are included, so “Military occupations” finds soldiers, sergeants and so on.</p>
+      <h3 id="status" data-field="status"><code>status:</code> <span>persons</span></h3>
+      <p>A person’s status, such as weduwe (widow), gevangene (prisoner) or slaaf (enslaved). In documents only specific statuses are tagged, not the broader groups they belong to.</p>
+      <p class="eg">Example: <code>status:weduwe</code></p>
+      <h3 id="appellation" data-field="identity"><code>appellation:</code> <span>persons</span></h3>
+      <p>An ethno-religious appellation, such as Chinees. In documents only specific appellations are tagged, not the broader groups.</p>
+      <h3 id="place" data-field="place"><code>place:</code></h3>
+      <p>A place mentioned in the text. Picked from the suggestions, it finds the place in all its spellings. The Places tab shows the records.</p>
+      <h3 id="ship" data-field="ship"><code>ship:</code></h3>
+      <p>A ship mentioned in the text, by any of its recorded names. The Ships tab shows the records.</p>
+      <h3 id="organisation" data-field="organisation"><code>organisation:</code></h3>
+      <p>An organisation or polity, such as the Danish East India Company or Mataram.</p>
+      <h3 id="event" data-field="annotation"><code>event:</code></h3>
+      <p>A type of event tagged in the text, such as Payment, Voyage or Attack. Type to see the types. Events are tags only: they have no records of their own.</p>
+      <p class="eg">Example: <code>event:Payment</code></p>
+      <h3 id="concept" data-field="concept"><code>concept:</code></h3>
+      <p>A concept from the Globalise thesaurus, wherever it is used, including its narrower concepts. Type to browse. The Thesaurus tab shows the concepts themselves, also found by words in their definitions.</p>
+
+      <h2 id="words">Words</h2>
+      <h3 id="phrase"><code>"exact phrase"</code></h3>
+      <p>These words, in this order.</p>
+      <h3 id="wildcard"><code>slav*</code> <span>wildcard</span></h3>
+      <p><code>*</code> stands for any letters: <code>slav*</code> finds slaven, slavin, slavinnen …</p>
+      <h3 id="fuzzy"><code>timmerman~1</code> <span>fuzzy</span></h3>
+      <p>One letter may differ (<code>~2</code>: two). Catches spelling variants and transcription errors.</p>
+
+      <h2 id="combine">Combine</h2>
+      <h3 id="and"><code>AND</code></h3>
+      <p>Both terms. Terms next to each other already mean AND: <code>peper Batavia</code>.</p>
+      <h3 id="or"><code>OR</code></h3>
+      <p>Either term: <code>peper OR nagelen</code>.</p>
+      <h3 id="not"><code>NOT</code></h3>
+      <p>Leaves out what contains the term: <code>peper NOT nagelen</code>.</p>
+      <h3 id="brackets"><code>( … )</code></h3>
+      <p>Groups terms: <code>(peper OR nagelen) Batavia</code>.</p>
+      <h3 id="near"><code>( … )~5</code> <span>near each other</span></h3>
+      <p>Everything inside the brackets within 5 words of each other (any number works). Mentions can be used too: <code>(place:Batavia event:Payment)~5</code>. Documents only.</p>
+      <h3 id="notin"><code>NOT IN place</code> <span>not tagged as</span></h3>
+      <p>A word, but not where it is part of a tagged place: <code>batavia NOT IN place</code> finds Batavia the ship, or Batavia in a name. Also works with <code>person</code>, <code>ship</code>, <code>organisation</code> and <code>event</code>. Documents only.</p>
+    </main>
+  </body>
+</html>

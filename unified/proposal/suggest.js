@@ -32,6 +32,14 @@ const PERSON_WAYS = [
 ];
 
 const quote = (value) => (/[\s()]/.test(value) ? `"${value}"` : value);
+// Page settings. `any: false` leaves out the "Any person" (`person:*`) etc. suggestions
+// (proposal3: they are heavy on the server, so they aren't advertised). `regions: false` leaves
+// out `header:( … )` etc. (not in the index yet).
+const settings = { any: true, regions: true };
+export function configureSuggestions(options) {
+  Object.assign(settings, options);
+}
+
 const anyLabel = (key) => (key === 'annotation' ? 'Any event' : `Any ${FIELD_BY_KEY.get(key).label.toLowerCase()}`);
 
 function wait(context) {
@@ -204,7 +212,7 @@ async function fieldCompletions(context, match) {
         apply: applyAndContinue(`${way.key}:`),
       }));
     }
-    if (ANY_FIELDS.includes(def.key)) {
+    if (settings.any && ANY_FIELDS.includes(def.key)) {
       options.push({ label: anyLabel(def.key), detail: `${name}:*`, section: { name: 'Any', rank: 1 }, apply: `${name}:* ` });
     }
     if (def.key === 'annotation' || def.source === 'annotation') {
@@ -281,9 +289,9 @@ async function wordCompletions(context, run) {
   if (single) {
     FIELD_DEFS.filter((def) => !def.hidden && [def.key, ...def.aliases].some((name) => name.startsWith(lower))).forEach((def) => {
       options.push({ label: `${def.key}:`, detail: def.hint, section: { name: 'Search fields', rank: 1 }, apply: applyAndContinue(`${def.key}:`) });
-      if (ANY_FIELDS.includes(def.key)) options.push({ label: anyLabel(def.key), detail: `${def.key}:*`, section: { name: 'Search fields', rank: 1 }, apply: `${def.key}:* ` });
+      if (settings.any && ANY_FIELDS.includes(def.key)) options.push({ label: anyLabel(def.key), detail: `${def.key}:*`, section: { name: 'Search fields', rank: 1 }, apply: `${def.key}:* ` });
     });
-    Object.entries(REGIONS).filter(([key, region]) => region.aliases.some((name) => name.startsWith(lower))).forEach(([key, region]) => {
+    if (settings.regions) Object.entries(REGIONS).filter(([key, region]) => region.aliases.some((name) => name.startsWith(lower))).forEach(([key, region]) => {
       options.push({ label: `${key}:( … )`, detail: `only in ${region.label}`, section: { name: 'Where in the text', rank: 2 }, apply: applyAndContinue(`${key}:(`) });
     });
   }

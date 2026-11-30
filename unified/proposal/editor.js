@@ -98,7 +98,7 @@ const pillPlugin = ViewPlugin.fromClass(
 
 // --- Syntax highlighting ------------------------------------------------------------------
 
-const SYNTAX = /(@\{[^}]*\})|("[^"]*"?)|(?<![\w])(NOT\s+IN|AND|OR|NOT)(?![\w])|([A-Za-z]+)\s*:|([()])|(~\d*)|([*?])/g;
+const SYNTAX = /(@\{[^}]*\})|("[^"]*"?)|(?<![\w])(NOT\s+IN|AND|OR|NOT)(?![\w])|([A-Za-z]+)\s*:|([()])|(~\d*)|([*?])|(?<=NOT\s+IN\s+)([A-Za-z]+)(?![\w:])/g;
 
 const highlighter = new MatchDecorator({
   regexp: SYNTAX,
@@ -111,6 +111,7 @@ const highlighter = new MatchDecorator({
       if (REGION_NAMES.has(name)) return Decoration.mark({ class: 'q-region' });
       return Decoration.mark({ class: FIELD_ALIASES.has(name) ? 'q-field' : 'q-unknown' });
     }
+    if (match[8]) return FIELD_ALIASES.has(match[8].toLowerCase()) ? Decoration.mark({ class: 'q-field' }) : null; // NOT IN place
     if (match[5]) return Decoration.mark({ class: 'q-paren' });
     return Decoration.mark({ class: 'q-mod' });
   },
