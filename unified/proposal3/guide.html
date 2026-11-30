@@ -46,8 +46,11 @@
       <p>How the words you type are matched.</p>
       <h3 id="phrase"><code>"exact phrase"</code></h3>
       <p>These words, in this order: <code>"edele heeren"</code>.</p>
-      <h3 id="wildcard"><code>any ending*</code> <span>wildcard</span></h3>
-      <p><code>*</code> stands for any letters, at the end or in the middle of a word: <code>slav*</code> finds slaven, slavin, slavinnen …</p>
+      <h3 id="wildcard"><code>* any letters</code> <span>wildcard</span></h3>
+      <p><code>*</code> stands for any number of letters (also none), anywhere in a word: <code>slav*</code> finds slaven, slavin, slavinnen …; <code>sl*ven</code> also finds slaeven.</p>
+      <h3 id="wildcard-one"><code>? one letter</code> <span>wildcard</span></h3>
+      <p><code>?</code> stands for exactly one letter, anywhere in a word: <code>sla?f</code> finds slaaf and slaef. Use more than one for more letters: <code>sla??</code>.</p>
+      <p>Both work in mentions too (<code>place:bat*</code>) and inside <code>( … )~5</code>.</p>
       <h3 id="fuzzy"><code>similar~1</code> <span>fuzzy</span></h3>
       <p>One letter may differ (<code>~2</code>: two): <code>timmerman~1</code>. Catches spelling variants and transcription errors.</p>
 

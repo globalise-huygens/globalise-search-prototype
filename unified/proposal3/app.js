@@ -57,7 +57,10 @@ let current = { query: null, highlightQuery: null, hits: [] };
 configureSuggestions({ any: false, regions: false }); // no "Any person" (heavy on the server), no header:( … ) etc.
 
 const editor = createEditor($('#editor'), {
-  placeholderText: 'Search for words, names, places, events… or press + for all options',
+  // Short on phones, where the long one wraps over three lines.
+  placeholderText: window.matchMedia('(max-width: 640px)').matches
+    ? 'Search, or + for all options'
+    : 'Search for words, names, places, events… or press + for all options',
   completionSource,
   onSubmit: () => submit(),
   onChange: (text, history) => {
@@ -142,7 +145,8 @@ const MENU_ROWS = [
     title: 'How words are matched',
     items: [
       item('"exact phrase"', { text: '""', cursor: 1, anchor: 'phrase', hint: 'These words, in this order.', example: '"edele heeren"' }),
-      item('any ending*', { text: '*', raw: true, cursor: 1, anchor: 'wildcard', hint: 'Wildcard: * stands for any letters, at the end or in the middle of a word.', example: 'slav*' }),
+      item('* any letters', { text: '*', raw: true, cursor: 1, anchor: 'wildcard', hint: 'Wildcard: * stands for any number of letters (also none), anywhere in a word: slav* finds slaven and slavinnen, sl*ven also slaeven.', example: 'sl*ven' }),
+      item('? one letter', { text: '?', raw: true, cursor: 1, anchor: 'wildcard-one', hint: 'Wildcard: ? stands for exactly one letter, anywhere in a word: sla?f finds slaaf and slaef.', example: 'sla?f' }),
       item('similar~1', { text: '~1', raw: true, anchor: 'fuzzy', hint: 'Fuzzy: one letter may differ (~2: two). Catches spelling variants and transcription errors.', example: 'timmerman~1' }),
     ],
   },
@@ -647,7 +651,7 @@ function renderTabs(byScope, queries) {
 }
 
 async function cardsFor(scope, hits, tree) {
-  if (scope === 'documents') return hits.map((hit, index) => documentCard(hit, index, FRAGMENT_CAP, { thumb: false, newTab: false })).join('');
+  if (scope === 'documents') return hits.map((hit, index) => documentCard(hit, index, FRAGMENT_CAP, { thumb: false, newTab: false, actions: false })).join('');
   const terms = plainTerms(tree, []);
   if (scope === 'persons') {
     const ids = hits.flatMap((hit) => personIds(hit._source));
@@ -997,7 +1001,6 @@ async function toggleReader(button) {
     const raw = hit?.highlight?.annotatedText?.[0] || hit?._source?.annotatedText || '';
     reader.innerHTML = `
       <div class="legend" role="group" aria-label="Show or hide annotation types">${legendHtml()}</div>
-      <p class="muted-note">Click an annotation to add it to the search.</p>
       <div class="reader-text">${annotatedToHtml(raw)}</div>`;
     reader.dataset.loaded = 'true';
     nameAnnotations(reader).catch(() => {});
@@ -1024,16 +1027,6 @@ async function toggleTree(button) {
     children.innerHTML = '<p class="muted-note">Could not load this section.</p>';
     delete children.dataset.loaded;
   }
-}
-
-// An annotation in a snippet or the reader, as something to search for.
-function annotationChip(span) {
-  const text = span.textContent.trim();
-  const name = span.dataset.name || text;
-  if (span.dataset.place) return { fieldKey: 'place', value: name, id: span.dataset.place };
-  if (span.dataset.concept) return { fieldKey: 'role', value: name, id: span.dataset.concept };
-  if (span.dataset.ann === 'Person') return { fieldKey: 'person', value: text };
-  return { fieldKey: 'annotation', value: span.dataset.ann, id: span.dataset.ann };
 }
 
 // --- Clicks -------------------------------------------------------------------------------
@@ -1073,11 +1066,6 @@ document.addEventListener('click', (event) => {
     }
     if (addChip.dataset.replaceQuery) editor.setText('');
     addToQuery(chip, { scope: addChip.dataset.toScope || 'documents' });
-    return;
-  }
-  const annotation = target.closest('.ann');
-  if (annotation) {
-    addToQuery(annotationChip(annotation), { scope: 'documents' });
     return;
   }
   // The rest of a snippet opens its scan in the viewer (not when text is being selected).

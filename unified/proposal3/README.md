@@ -22,16 +22,23 @@ python3 -m http.server 8000
   the back button and shared links keep working. The sort menu calls it "Shuffled (no search
   yet)"; once there is a query it is "Relevance" again. The facets on this page give an overview
   of the whole collection.
-- **Two columns.** The facets have their own column from the top of the page; the banner, the bar,
-  the + menu and the results share the other. The + menu is part of that column, so it pushes the
-  results down and never covers the facets.
+- **Two columns, centred** (at most 1360px wide). Under the banner and the header, the facets have
+  their own column, starting level with the bar; the bar, the + menu and the results share the
+  other. The + menu is part of that column, so it pushes the results down and never covers the
+  facets.
+- **Annotations are not clickable.** Clicking a tagged word in a snippet no longer adds it to the
+  search; it opens the scan, like the rest of the snippet.
+- **No "Read annotated text" or "Open in viewer"** on document results (`actions: false` in
+  `../render.js`). The title opens the viewer at the document, a snippet or its scan number at
+  that scan.
 - **No scan thumbnails** next to the snippets; the scan number (`Scan 371`) still links to the
   viewer at that scan.
 - **Small screens (below 960px):** one column. The facets are a full-screen panel behind a
   **Filters** button next to the sort, which shows how many filters are on (`Filters (2)`).
   Picking a value searches straight away; **Show results** or Escape closes the panel. Below
-  640px undo and redo are hidden from the bar (the keyboard shortcuts still work) and the menu
-  rows stack.
+  640px undo and redo are hidden from the bar (the keyboard shortcuts still work), the placeholder
+  is shorter, the brand and the guide link share a line, the archive breadcrumbs show only the
+  inventory's own entry (the others were cut down to "De…"), and the menu rows stack.
 
 ## The menu: an index plus one detail line
 
@@ -50,7 +57,7 @@ every item but explains almost nothing inline:
   are the Company's labels for ethnic or religious groups, the thesaurus's ethno-religious
   appellations).
 - **Match and Combine show what an operator does, not an example:** `"exact phrase"`,
-  `any ending*`, `similar~1`, `(group)`, `(near each other)~5`, `NOT IN kind`. The examples are in
+  `* any letters`, `? one letter`, `similar~1`, `(group)`, `(near each other)~5`, `NOT IN kind`. The examples are in
   the detail line's **Try**. The proximity hint says the 5 can be changed and that the brackets
   take any number of words, phrases and mentions (also with OR).
 - **Every field that has suggestions says what it finds without picking**, which differs per

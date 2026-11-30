@@ -12,9 +12,21 @@
     <link rel="stylesheet" href="proposal3.css" />
   </head>
   <body data-mode="results">
-    <!-- Version 3: no landing page. The results are the start page; the facets run in their own
-         column from the top of the page, and the bar, the + menu and the results share the other. -->
+    <!-- Version 3: no landing page. The results are the start page. Under the header, the facets
+         have their own column, starting level with the bar; the bar, the + menu and the results
+         share the other. Everything is centred on wide screens. -->
+    <div class="prototype-banner" role="note">
+      <strong>Functional prototype</strong> of the query syntax proposal for
+      <a href="https://github.com/globalise-huygens/glob-portal-infomodel/issues/122">#122</a>.
+      It shows how searching could <em>work</em>, not how it should <em>look</em>: the design is up to Jona.
+      Runs on the work-in-progress indexes at search.globalise.nl.
+    </div>
+
     <div class="page3">
+      <header class="proto-top page3-top">
+        <a href="./" class="proto-brand">Globalise <span>query syntax prototype</span></a>
+        <a href="guide.html" class="proto-link">How to search</a>
+      </header>
       <aside class="facets-col" id="facets-col" aria-label="Refine results">
         <div class="facets-head">
           <span>Filters</span>
@@ -25,17 +37,6 @@
       </aside>
 
       <div class="main-col">
-        <div class="prototype-banner" role="note">
-          <strong>Functional prototype</strong> of the query syntax proposal for
-          <a href="https://github.com/globalise-huygens/glob-portal-infomodel/issues/122">#122</a>.
-          It shows how searching could <em>work</em>, not how it should <em>look</em>: the design is up to Jona.
-          Runs on the work-in-progress indexes at search.globalise.nl.
-        </div>
-
-        <header class="proto-top">
-          <a href="./" class="proto-brand">Globalise <span>query syntax prototype</span></a>
-          <a href="guide.html" class="proto-link">How to search</a>
-        </header>
 
         <section class="search-area">
           <div class="bar" id="bar">

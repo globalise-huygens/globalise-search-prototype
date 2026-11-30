@@ -116,7 +116,9 @@ function matchBadge(count, isExact, id) {
 
 // Options: `thumb` (default true) shows a thumbnail of the document's first scan; `newTab`
 // (default true) opens the viewer links in a new tab.
-export function documentCard(hit, index, cap, { thumb = true, newTab = true } = {}) {
+// `actions: false` leaves out "Read annotated text" and "Open in viewer" (proposal3); the title
+// still opens the viewer.
+export function documentCard(hit, index, cap, { thumb = true, newTab = true, actions = true } = {}) {
   const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
   const doc = hit._source;
   const fragments = hit.highlight?.annotatedText || [];
@@ -149,11 +151,11 @@ export function documentCard(hit, index, cap, { thumb = true, newTab = true } = 
         ${types.length ? `<div class="pill-row" data-doctypes="${escapeHtml(JSON.stringify(types))}"></div>` : ''}
         <div class="result-snippets">${snippets}<button type="button" class="link-button" id="more-${index}" hidden></button></div>
         <footer class="card-actions">
-          <button type="button" class="link-button" data-reader="${index}" aria-expanded="false">Read annotated text</button>
-          <a href="${url}"${target}>Open in viewer</a>
+          ${actions ? `<button type="button" class="link-button" data-reader="${index}" aria-expanded="false">Read annotated text</button>
+          <a href="${url}"${target}>Open in viewer</a>` : ''}
           <span class="card-id">${escapeHtml(doc.name)}</span>
         </footer>
-        <div class="reader" id="reader-${index}" hidden></div>
+        ${actions ? `<div class="reader" id="reader-${index}" hidden></div>` : ''}
       </div>
     </article>`;
 }
