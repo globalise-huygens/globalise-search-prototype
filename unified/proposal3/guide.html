@@ -42,6 +42,30 @@
       </dl>
       <p>One query searches everything. The tabs above the results show the documents, or the records in the reference data (persons, places, ships, organisations, the thesaurus).</p>
 
+      <h2 id="match">Match</h2>
+      <p>How the words you type are matched.</p>
+      <h3 id="phrase"><code>"exact phrase"</code></h3>
+      <p>These words, in this order: <code>"edele heeren"</code>.</p>
+      <h3 id="wildcard"><code>any ending*</code> <span>wildcard</span></h3>
+      <p><code>*</code> stands for any letters, at the end or in the middle of a word: <code>slav*</code> finds slaven, slavin, slavinnen …</p>
+      <h3 id="fuzzy"><code>similar~1</code> <span>fuzzy</span></h3>
+      <p>One letter may differ (<code>~2</code>: two): <code>timmerman~1</code>. Catches spelling variants and transcription errors.</p>
+
+      <h2 id="combine">Combine</h2>
+      <h3 id="and"><code>AND</code></h3>
+      <p>Both terms. Terms next to each other already mean AND: <code>peper Batavia</code>.</p>
+      <h3 id="or"><code>OR</code></h3>
+      <p>Either term: <code>peper OR nagelen</code>.</p>
+      <h3 id="not"><code>NOT</code></h3>
+      <p>Leaves out what contains the term: <code>peper NOT nagelen</code>.</p>
+      <h3 id="brackets"><code>(group)</code></h3>
+      <p>Groups terms, for instance to combine OR with other terms: <code>(peper OR nagelen) Batavia</code>.</p>
+      <h3 id="near"><code>(near each other)~5</code> <span>proximity</span></h3>
+      <p>Everything inside the brackets close together, in any order: at most 5 other words between them in total. Change the number to search wider or narrower: <code>~2</code> for words right next to each other, <code>~20</code> for the same passage.</p>
+      <p>The brackets take any number of terms: words, <code>"phrases"</code>, wildcards, fuzzy words and mentions, and <code>OR</code> for alternatives. <code>(slav* "edele heeren" place:Batavia)~10</code> finds all three close together; <code>(peper OR nagelen place:Batavia)~10</code> finds pepper or cloves near Batavia. <code>NOT</code> can’t be used inside. Documents only.</p>
+      <h3 id="notin"><code>NOT IN kind</code> <span>not tagged as</span></h3>
+      <p>A word, but not where it is tagged as this kind: <code>batavia NOT IN place</code> finds Batavia the ship, or Batavia in a name, but not the place. The kinds are <code>place</code>, <code>person</code>, <code>ship</code>, <code>organisation</code> and <code>event</code>. Documents only.</p>
+
       <h2 id="documents">Documents</h2>
       <p>These narrow down the documents themselves. The other tabs can’t use them.</p>
       <h3 id="title" data-field="title"><code>title:</code></h3>
@@ -51,62 +75,41 @@
       <p>An inventory number of the archive. Use <code>*</code> for a range.</p>
       <p class="eg">Examples: <code>inventory:1053</code>, <code>inventory:11*</code> (1100–1199)</p>
       <h3 id="documenttype" data-field="documenttype"><code>documenttype:</code></h3>
-      <p>A type of document, such as a letter or a resolution, including its narrower types. Type to see the options. Few documents have a type in the index yet.</p>
+      <p>A type of document, such as a letter or a resolution. Pick one from the suggestions: its narrower types are included. Typed without picking, nothing is found. Few documents have a type in the index yet.</p>
       <h3 id="year" data-field="year"><code>year:</code></h3>
       <p>A year or a range of years.</p>
       <p class="eg">Examples: <code>year:1685</code>, <code>year:1680-1690</code></p>
       <h3 id="archive" data-field="archive"><code>archive:</code></h3>
-      <p>A series or section of the archive. Type to see the options.</p>
+      <p>A series or section of the archive. Pick one from the suggestions: everything under it is included. Typed without picking, every series whose description contains the text.</p>
       <h3 id="settlement" data-field="settlement"><code>settlement:</code></h3>
-      <p>The settlement the document belongs to, such as Batavia or Goede Hoop. This is where the document was filed, not every place it mentions: for that, use <code>place:</code>.</p>
-
+      <p>The settlement the document belongs to, such as Batavia or Goede Hoop. This is where the document was filed, not every place it mentions: for that, use <code>place:</code>. Pick one from the suggestions; typed without picking, every settlement whose name contains the text.</p>
+      <p class="eg">Example: <code>settlement:Batavia</code></p>
       <h2 id="mentions">Mentions</h2>
-      <p>Persons, places and other things that were recognised and tagged in the text. Pick a suggestion for one specific record; type without picking to find every mention whose name contains the text. Tagging is automatic, so it misses some mentions and gets some wrong.</p>
+      <p>Persons, places and other things that were recognised and tagged in the text. Each one can be picked from the suggestions or typed without picking; what the typed form finds is given per field. Tagging is automatic, so it misses some mentions and gets some wrong.</p>
       <h3 id="person" data-field="person"><code>person:</code> <span>persons</span></h3>
-      <p>A person mentioned in the text. Picked from the suggestions, it finds that person in every recorded spelling. Typed without picking, <code>person:adriaan</code> finds every person whose name contains “adriaan”. The Persons tab shows the records.</p>
+      <p>A person mentioned in the text. Picked from the suggestions, it finds that person in every recorded spelling. Typed without picking, <code>person:adriaan</code> finds “adriaan” as written in documents, and every person whose name contains “adriaan” on the Persons tab.</p>
       <h3 id="role" data-field="role"><code>role:</code> <span>persons</span></h3>
-      <p>The role a person has at that spot in the text, such as koopman. Documents only.</p>
+      <p>The role a person has at that spot in the text, such as koopman. Picked from the suggestions, that role wherever it is tagged; typed without picking, the words where they are part of a tagged person. Documents only.</p>
       <p class="eg">Example: <code>role:koopman</code></p>
       <h3 id="occupation" data-field="profession"><code>occupation:</code> <span>persons</span></h3>
-      <p>An occupation, or a whole group of them: the narrower occupations are included, so “Military occupations” finds soldiers, sergeants and so on.</p>
+      <p>An occupation. Picked from the suggestions, that occupation or a whole group of them: the narrower occupations are included, so “Military occupations” finds soldiers, sergeants and so on. Typed without picking, the words where they are part of a tagged person, without narrower ones.</p>
       <h3 id="status" data-field="status"><code>status:</code> <span>persons</span></h3>
-      <p>A person’s status, such as weduwe (widow), gevangene (prisoner) or slaaf (enslaved). In documents only specific statuses are tagged, not the broader groups they belong to.</p>
+      <p>A person’s status, such as weduwe (widow), gevangene (prisoner) or slaaf (enslaved). Picked from the suggestions, that status; typed without picking, the words where they are part of a tagged person. In documents only specific statuses are tagged, not the broader groups they belong to.</p>
       <p class="eg">Example: <code>status:weduwe</code></p>
-      <h3 id="appellation" data-field="identity"><code>appellation:</code> <span>persons</span></h3>
-      <p>An ethno-religious appellation, such as Chinees. In documents only specific appellations are tagged, not the broader groups.</p>
+      <h3 id="ethnicity" data-field="identity"><code>ethnicity:</code> <span>persons</span></h3>
+      <p>How the Company labelled a person’s ethnic or religious group, such as Chinees, Moor or Mardijker. These are the Company’s terms, not how people saw themselves: they mix ethnicity, religion, origin and legal status. The thesaurus calls them ethno-religious appellations. Picked from the suggestions, that label; typed without picking, the words where they are part of a tagged person. In documents only the specific labels are tagged, not the broader groups.</p>
+      <p class="eg">Example: <code>ethnicity:Chinees</code></p>
       <h3 id="place" data-field="place"><code>place:</code></h3>
-      <p>A place mentioned in the text. Picked from the suggestions, it finds the place in all its spellings. The Places tab shows the records.</p>
+      <p>A place mentioned in the text. Picked from the suggestions, it finds the place in all its spellings; typed without picking, the words where they are part of a tagged place. The Places tab shows the records.</p>
       <h3 id="ship" data-field="ship"><code>ship:</code></h3>
-      <p>A ship mentioned in the text, by any of its recorded names. The Ships tab shows the records.</p>
+      <p>A ship mentioned in the text. Picked from the suggestions, it finds the ship by any of its recorded names. Typed without picking, the text as written in documents, and every ship whose name contains it on the Ships tab.</p>
       <h3 id="organisation" data-field="organisation"><code>organisation:</code></h3>
-      <p>An organisation or polity, such as the Danish East India Company or Mataram.</p>
+      <p>An organisation or polity, such as the Danish East India Company or Mataram. Picked from the suggestions, it finds the organisation by any of its recorded names. Typed without picking, the text as written in documents, and every organisation whose name contains it on the Organisations tab.</p>
       <h3 id="event" data-field="annotation"><code>event:</code></h3>
-      <p>A type of event tagged in the text, such as Payment, Voyage or Attack. Type to see the types. Events are tags only: they have no records of their own.</p>
+      <p>A type of event tagged in the text, such as Payment, Voyage or Attack. Pick one from the suggestions; typed without picking, the text must be the exact name of a type. Events are tags only: they have no records of their own.</p>
       <p class="eg">Example: <code>event:Payment</code></p>
       <h3 id="concept" data-field="concept"><code>concept:</code></h3>
-      <p>A concept from the Globalise thesaurus, wherever it is used, including its narrower concepts. Type to browse. The Thesaurus tab shows the concepts themselves, also found by words in their definitions.</p>
-
-      <h2 id="words">Words</h2>
-      <h3 id="phrase"><code>"exact phrase"</code></h3>
-      <p>These words, in this order.</p>
-      <h3 id="wildcard"><code>slav*</code> <span>wildcard</span></h3>
-      <p><code>*</code> stands for any letters: <code>slav*</code> finds slaven, slavin, slavinnen …</p>
-      <h3 id="fuzzy"><code>timmerman~1</code> <span>fuzzy</span></h3>
-      <p>One letter may differ (<code>~2</code>: two). Catches spelling variants and transcription errors.</p>
-
-      <h2 id="combine">Combine</h2>
-      <h3 id="and"><code>AND</code></h3>
-      <p>Both terms. Terms next to each other already mean AND: <code>peper Batavia</code>.</p>
-      <h3 id="or"><code>OR</code></h3>
-      <p>Either term: <code>peper OR nagelen</code>.</p>
-      <h3 id="not"><code>NOT</code></h3>
-      <p>Leaves out what contains the term: <code>peper NOT nagelen</code>.</p>
-      <h3 id="brackets"><code>( … )</code></h3>
-      <p>Groups terms: <code>(peper OR nagelen) Batavia</code>.</p>
-      <h3 id="near"><code>( … )~5</code> <span>near each other</span></h3>
-      <p>Everything inside the brackets within 5 words of each other (any number works). Mentions can be used too: <code>(place:Batavia event:Payment)~5</code>. Documents only.</p>
-      <h3 id="notin"><code>NOT IN place</code> <span>not tagged as</span></h3>
-      <p>A word, but not where it is part of a tagged place: <code>batavia NOT IN place</code> finds Batavia the ship, or Batavia in a name. Also works with <code>person</code>, <code>ship</code>, <code>organisation</code> and <code>event</code>. Documents only.</p>
+      <p>A concept from the Globalise thesaurus. Picked from the suggestions, it finds the concept wherever it is used, narrower concepts included. Typed without picking, only the Thesaurus tab finds something: concepts whose name (or definition) contains the text.</p>
     </main>
   </body>
 </html>

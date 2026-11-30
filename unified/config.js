@@ -29,7 +29,7 @@ export const FIELD_DEFS = [
   { key: 'role', label: 'Role mention', hint: 'A role tagged at that spot in the text, e.g. koopman', aliases: ['mention', 'rol'], scopes: ['documents'], scored: true, source: 'concept', countAs: 'role' },
   { key: 'profession', label: 'Profession', hint: 'A profession or a whole group of them', aliases: ['occupation', 'beroep'], scopes: ['documents', 'persons'], source: 'concept', countAs: 'profession' },
   { key: 'status', label: 'Status', hint: 'Status of a person, e.g. vrij persoon', aliases: [], scopes: ['persons'], source: 'concept', countAs: 'status' },
-  { key: 'identity', label: 'Identity', hint: 'Identity of a person, e.g. Chinees', aliases: ['ethnicity', 'appellation'], scopes: ['persons'], source: 'concept', countAs: 'identity' },
+  { key: 'identity', label: 'Identity', hint: 'Identity of a person, e.g. Chinees', aliases: ['ethnicity'], scopes: ['persons'], source: 'concept', countAs: 'identity' },
   { key: 'concept', label: 'Thesaurus', hint: 'Any thesaurus concept, wherever it is used', aliases: ['thesaurus'], scopes: ['documents', 'persons', 'concepts'], source: 'concept', countAs: 'concept' },
   { key: 'annotation', label: 'Annotation', hint: 'Event or entity tag, e.g. Payment, Voyage', aliases: ['ann', 'type', 'event', 'tag'], scopes: ['documents'], scored: true, source: 'annotation' },
   { key: 'documenttype', label: 'Document type', hint: 'e.g. brief, resolutie', aliases: ['doctype'], scopes: ['documents'], source: 'concept', countAs: 'documenttype' },

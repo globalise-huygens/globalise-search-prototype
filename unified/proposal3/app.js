@@ -134,47 +134,16 @@ const item = (show, { text = show, field = '', hint = '', example = '', anchor, 
   cursor: cursor ?? text.length, complete: complete ?? /:$/.test(text), raw,
 });
 
+const NEAR_HINT = 'Everything inside the brackets close together, in any order: at most 5 other words between them in total. Change the 5 to search wider or narrower. Any number of words, "phrases" and mentions, also with OR.';
+
 const MENU_ROWS = [
   {
-    label: 'Documents',
-    title: 'Narrow down the documents themselves',
-    items: [
-      item('title:', { field: 'title', scope: 'documents', complete: false, hint: 'Words in the title of the document.', example: 'title:missive' }),
-      item('inventory:', { field: 'inventory', scope: 'documents', hint: 'An inventory number, or a range with *: inventory:11* is 1100–1199.', example: 'inventory:1053' }),
-      item('documenttype:', { field: 'documenttype', scope: 'documents', hint: 'A type of document, including its narrower types. Few documents have a type in the index yet.' }),
-      item('year:', { field: 'year', scope: 'documents', complete: false, hint: 'A year or a range of years.', example: 'year:1680-1690' }),
-      item('archive:', { field: 'archive', scope: 'documents', hint: 'A series or section of the archive. Type to see the options.' }),
-      item('settlement:', { field: 'settlement', scope: 'documents', hint: 'The settlement the document belongs to, e.g. Batavia, Goede Hoop.', example: 'settlement:Batavia' }),
-    ],
-  },
-  {
-    label: 'Mentions',
-    title: 'Persons, places, … tagged in the text',
-    items: [
-      item('person:', { field: 'person', hint: 'A person mentioned in the text. Pick a suggestion for one person in every recorded spelling; without picking, every person whose name contains the text. The Persons tab shows the records.', example: 'person:adriaan' }),
-      item('role:', { field: 'role', hint: 'The role a person has at that spot in the text, e.g. koopman. Documents only.', example: 'role:koopman' }),
-      item('occupation:', { field: 'profession', anchor: 'occupation', hint: 'An occupation, or a whole group of them (the narrower ones are included).', example: 'occupation:timmerman' }),
-      item('status:', { field: 'status', hint: 'A person’s status, e.g. weduwe, gevangene, slaaf. In documents only specific statuses are tagged, not the broader ones.', example: 'status:weduwe' }),
-      item('appellation:', { field: 'identity', anchor: 'appellation', hint: 'An ethno-religious appellation, e.g. Chinees. In documents only specific ones are tagged.', example: 'appellation:Chinees' }),
-    ],
-  },
-  {
-    label: '',
-    items: [
-      item('place:', { field: 'place', hint: 'A place mentioned in the text. Pick a suggestion for one place in all its spellings. The Places tab shows the records.', example: 'place:Batavia' }),
-      item('ship:', { field: 'ship', hint: 'A ship mentioned in the text, by any of its recorded names. The Ships tab shows the records.', example: 'ship:Batavia' }),
-      item('organisation:', { field: 'organisation', hint: 'An organisation or polity, e.g. the Danish East India Company, Mataram.' }),
-      item('event:', { field: 'annotation', anchor: 'event', hint: 'A type of event tagged in the text, e.g. Payment, Voyage, Attack. Events are tags only: they have no records.', example: 'event:Payment' }),
-      item('concept:', { field: 'concept', hint: 'A thesaurus concept, wherever it is used, including its narrower concepts. Type to browse. The Thesaurus tab shows the concepts.' }),
-    ],
-  },
-  {
-    label: 'Words',
+    label: 'Match',
     title: 'How words are matched',
     items: [
       item('"exact phrase"', { text: '""', cursor: 1, anchor: 'phrase', hint: 'These words, in this order.', example: '"edele heeren"' }),
-      item('slav*', { text: '*', raw: true, cursor: 1, anchor: 'wildcard', hint: 'Wildcard: * stands for any letters. slav* finds slaven, slavin, slavinnen …', example: 'slav*' }),
-      item('timmerman~1', { text: '~1', raw: true, anchor: 'fuzzy', hint: 'Fuzzy: one letter may differ (~2: two). Catches spelling variants and transcription errors.', example: 'timmerman~1' }),
+      item('any ending*', { text: '*', raw: true, cursor: 1, anchor: 'wildcard', hint: 'Wildcard: * stands for any letters, at the end or in the middle of a word.', example: 'slav*' }),
+      item('similar~1', { text: '~1', raw: true, anchor: 'fuzzy', hint: 'Fuzzy: one letter may differ (~2: two). Catches spelling variants and transcription errors.', example: 'timmerman~1' }),
     ],
   },
   {
@@ -184,9 +153,42 @@ const MENU_ROWS = [
       item('AND', { text: 'AND ', anchor: 'and', hint: 'Both terms. Terms next to each other already mean AND.', example: 'peper Batavia' }),
       item('OR', { text: 'OR ', anchor: 'or', hint: 'Either term.', example: 'peper OR nagelen' }),
       item('NOT', { text: 'NOT ', anchor: 'not', hint: 'Without this term.', example: 'peper NOT nagelen' }),
-      item('( … )', { text: '()', cursor: 1, anchor: 'brackets', hint: 'Groups terms.', example: '(peper OR nagelen) Batavia' }),
-      item('( … )~5', { text: '( )~5', cursor: 1, anchor: 'near', hint: 'Everything inside the brackets within 5 words of each other. Works with mentions too.', example: '(place:Batavia event:Payment)~5' }),
-      item('NOT IN place', { text: 'NOT IN place ', anchor: 'notin', hint: 'A word, but not where it is tagged as a place (or person, ship, organisation, event): Batavia the ship, or in a name.', example: 'batavia NOT IN place' }),
+      item('(group)', { text: '()', cursor: 1, anchor: 'brackets', hint: 'Groups terms, e.g. to combine OR with other terms.', example: '(peper OR nagelen) Batavia' }),
+      item('(near each other)~5', { text: '( )~5', cursor: 1, anchor: 'near', hint: NEAR_HINT, example: '(slav* "edele heeren" place:Batavia)~10' }),
+      item('NOT IN kind', { text: 'NOT IN ', anchor: 'notin', hint: 'A word, but not where it is tagged as this kind: place, person, ship, organisation or event. E.g. Batavia the ship, or in a name, but not the place.', example: 'batavia NOT IN place' }),
+    ],
+  },
+  {
+    label: 'Documents',
+    title: 'Narrow down the documents themselves',
+    items: [
+      item('title:', { field: 'title', scope: 'documents', complete: false, hint: 'Words in the title of the document.', example: 'title:missive' }),
+      item('inventory:', { field: 'inventory', scope: 'documents', hint: 'An inventory number, or a range with *: inventory:11* is 1100–1199.', example: 'inventory:1053' }),
+      item('documenttype:', { field: 'documenttype', scope: 'documents', hint: 'A type of document. Pick one from the suggestions: narrower types are included. Without picking, nothing is found. Few documents have a type in the index yet.' }),
+      item('year:', { field: 'year', scope: 'documents', complete: false, hint: 'A year or a range of years.', example: 'year:1680-1690' }),
+      item('archive:', { field: 'archive', scope: 'documents', hint: 'A series or section of the archive. Pick one from the suggestions: everything under it is included. Without picking, every series whose description contains the text.' }),
+      item('settlement:', { field: 'settlement', scope: 'documents', hint: 'The settlement the document belongs to, e.g. Batavia, Goede Hoop. Pick one from the suggestions; without picking, every settlement whose name contains the text.', example: 'settlement:Batavia' }),
+    ],
+  },
+  {
+    label: 'Mentions',
+    title: 'Persons, places, … tagged in the text',
+    items: [
+      item('person:', { field: 'person', hint: 'A person mentioned in the text. Pick a suggestion for one person in every recorded spelling. Without picking, the text as written in documents, and every person whose name contains it on the Persons tab.', example: 'person:adriaan' }),
+      item('role:', { field: 'role', hint: 'The role a person has at that spot in the text, e.g. koopman. Pick a suggestion for that role wherever it is tagged; without picking, the words where they are part of a tagged person. Documents only.', example: 'role:koopman' }),
+      item('occupation:', { field: 'profession', anchor: 'occupation', hint: 'An occupation. Pick a suggestion for that occupation or a whole group of them, narrower ones included; without picking, the words where they are part of a tagged person.', example: 'occupation:timmerman' }),
+      item('status:', { field: 'status', hint: 'A person’s status, e.g. weduwe, gevangene, slaaf. Pick a suggestion for that status; without picking, the words where they are part of a tagged person. In documents only specific statuses are tagged, not the broader ones.', example: 'status:weduwe' }),
+      item('ethnicity:', { field: 'identity', anchor: 'ethnicity', hint: 'How the Company labelled a person’s ethnic or religious group, e.g. Chinees, Moor, Mardijker. These are the Company’s terms, not how people saw themselves. Pick a suggestion for that label; without picking, the words where they are part of a tagged person. In documents only the specific labels are tagged.', example: 'ethnicity:Chinees' }),
+    ],
+  },
+  {
+    label: '',
+    items: [
+      item('place:', { field: 'place', hint: 'A place mentioned in the text. Pick a suggestion for one place in all its spellings; without picking, the words where they are part of a tagged place. The Places tab shows the records.', example: 'place:Batavia' }),
+      item('ship:', { field: 'ship', hint: 'A ship mentioned in the text. Pick a suggestion for one ship by any of its recorded names. Without picking, the text as written in documents, and every ship whose name contains it on the Ships tab.', example: 'ship:Batavia' }),
+      item('organisation:', { field: 'organisation', hint: 'An organisation or polity, e.g. the Danish East India Company, Mataram. Pick a suggestion for one organisation by any of its recorded names. Without picking, the text as written in documents, and every organisation whose name contains it on the Organisations tab.' }),
+      item('event:', { field: 'annotation', anchor: 'event', hint: 'A type of event tagged in the text, e.g. Payment, Voyage, Attack. Pick one from the suggestions; without picking, the text must be the exact name of a type. Events are tags only: they have no records.', example: 'event:Payment' }),
+      item('concept:', { field: 'concept', hint: 'A thesaurus concept. Pick a suggestion to find it wherever it is used, narrower concepts included. Without picking, only the Thesaurus tab finds something: concepts whose name contains the text.' }),
     ],
   },
 ];

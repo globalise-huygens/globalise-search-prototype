@@ -19,11 +19,23 @@ every item but explains almost nothing inline:
 - **One line on how searching works** at the top: words search the text, a field such as
   `place:` searches what is tagged, a picked suggestion is one record in all its spellings. Plus
   a link to the full guide.
-- **Chips that show their own syntax** (`person:`, `year:`, `slav*`, `( … )~5`), with no separate
-  label. Where the field name and the plain word differ, the menu uses the plain word as the field:
-  `occupation:` (alias of `profession:`) and `appellation:` (new alias of `identity:`).
-  Rows: Documents · Mentions (persons with role, occupation, status and appellation; then place,
-  ship, organisation, event, concept) · Words · Combine.
+- **Rows, in this order:** Match (how words are matched) · Combine · Documents · Mentions
+  (persons with role, occupation, status and ethnicity; then place, ship, organisation, event,
+  concept).
+- **Fields show their own syntax** (`person:`, `year:`), with no separate label. Where the field
+  name and the plain word differ, the menu uses the plain word as the field: `occupation:` (alias
+  of `profession:`) and `ethnicity:` (alias of `identity:`; the detail line and the guide say these
+  are the Company's labels for ethnic or religious groups, the thesaurus's ethno-religious
+  appellations).
+- **Match and Combine show what an operator does, not an example:** `"exact phrase"`,
+  `any ending*`, `similar~1`, `(group)`, `(near each other)~5`, `NOT IN kind`. The examples are in
+  the detail line's **Try**. The proximity hint says the 5 can be changed and that the brackets
+  take any number of words, phrases and mentions (also with OR).
+- **Every field that has suggestions says what it finds without picking**, which differs per
+  field: names containing the text (person, ship, organisation on their tabs; settlement,
+  archive), the words inside a tagged person or place (role, occupation, status, ethnicity,
+  place), the text as written (person, ship, organisation in documents), an exact type name
+  (event), or nothing (documenttype; concept outside the Thesaurus tab).
 - **One detail line at the bottom.** Pointing at a chip (after 120 ms, so moving the pointer down
   across other chips doesn't change it), focusing it with the keyboard, or tapping it once on a
   touch screen shows what it does, an example to **Try** (adds it to the query), and **more ↗**,
